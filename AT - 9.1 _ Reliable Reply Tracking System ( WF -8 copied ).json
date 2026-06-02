@@ -1,0 +1,595 @@
+{
+  "name": "AT - 9.1 : Reliable Reply Tracking System ( WF -8 copied )",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "simple": false,
+        "filters": {},
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        -1568,
+        320
+      ],
+      "id": "6075f93c-5775-458d-8c54-97a3f86834c7",
+      "name": "Gmail Trigger",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "ODwBjrxRlCoHe7BY",
+          "name": "Gmail OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "8a2c1264-a399-4307-ab78-a77209d4ae01",
+              "name": "email",
+              "value": "={{ $node[\"Gmail Trigger\"].json.from.value[0].address }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -1424,
+        320
+      ],
+      "id": "bae5f4b1-857a-4948-999f-c8172bbf51d8",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "resource": "lead",
+        "operation": "update",
+        "leadId": "={{ $node[\"HTTP Request( Email check )\"].json.data[0].id }}",
+        "updateFields": {
+          "customFields": {
+            "customFields": [
+              {
+                "fieldId": "Reply_Status",
+                "value": "Replied"
+              },
+              {
+                "fieldId": "Last_Reply_Time",
+                "value": "={{ new Date(new Date().getTime() + (5.5 * 60 * 60 * 1000))\n   .toISOString()\n   .split('.')[0]\n   .replace('Z', '+05:30') }}"
+              },
+              {
+                "fieldId": "Thread_ID",
+                "value": "={{ $node[\"Edit Fields1\"].json.thread_id }}"
+              }
+            ]
+          },
+          "Lead_Status": "Contacted"
+        }
+      },
+      "type": "n8n-nodes-base.zohoCrm",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "1d19b95e-8d76-434c-a453-8b5939c73f8f",
+      "name": "Update a lead",
+      "credentials": {
+        "zohoOAuth2Api": {
+          "id": "KRhe3Y4eb29Tbvlm",
+          "name": "Zoho account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "4d520827-0ec0-4f45-92d0-7afed486ed61",
+              "name": "lead_id",
+              "value": "={{\n  (\n    ($node[\"Gmail Trigger\"].json.subject || \"\").match(/LID-(\\d+)/)?.[1]\n    ||\n    ($node[\"Gmail Trigger\"].json.text || \"\").match(/LID-(\\d+)/)?.[1]\n    ||\n    \"NO_LEAD_ID\"\n  )\n}}",
+              "type": "string"
+            },
+            {
+              "id": "6f9c9e2b-bc42-4760-8794-1174eb546ea2",
+              "name": "thread_id",
+              "value": "={{ $node[\"Gmail Trigger\"].json.threadId }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -1280,
+        320
+      ],
+      "id": "259391c7-ec2a-4e87-a468-362cfcf74129",
+      "name": "Edit Fields1"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "76fb1ee9-9d9b-456a-8294-5c6c511d9280",
+              "leftValue": "={{ $json.lead_id }}",
+              "rightValue": true,
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -1136,
+        320
+      ],
+      "id": "20c2b3ae-1dfd-453e-834e-eec8602bc597",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "bca0234e-6058-4f4f-9daf-26142a55ddc7",
+              "leftValue": "={{ $json.lead_id }}",
+              "rightValue": "NO_LEAD_ID",
+              "operator": {
+                "type": "string",
+                "operation": "notEquals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -864,
+        304
+      ],
+      "id": "84f9c46c-06aa-481a-b35d-4a9e55d443bf",
+      "name": "If1"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "7760cc2c-c203-4e0b-82a3-3c141498a544",
+              "leftValue": "={{ $node[\"Edit Fields1\"].json.thread_id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -608,
+        144
+      ],
+      "id": "cdaccea1-9cde-43fc-8d90-565fdf0b379e",
+      "name": "If2"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "03939924-72c1-44c3-908d-b596fe52a989",
+              "leftValue": "={{ $json.data[0].id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -208,
+        128
+      ],
+      "id": "e8e4a7e1-269f-4e31-abea-7b2fb8123fd9",
+      "name": "If3"
+    },
+    {
+      "parameters": {
+        "resource": "lead",
+        "Company": "QuicksolveAI",
+        "lastName": "={{ $node[\"Edit Fields\"].json.email }}",
+        "additionalFields": {
+          "customFields": {
+            "customFields": [
+              {
+                "fieldId": "Thread_ID",
+                "value": "={{ $node[\"Edit Fields1\"].json.thread_id }}"
+              },
+              {
+                "fieldId": "Reply_Status",
+                "value": "New"
+              }
+            ]
+          },
+          "Email": "={{ $node[\"Edit Fields\"].json.email }}"
+        }
+      },
+      "type": "n8n-nodes-base.zohoCrm",
+      "typeVersion": 1,
+      "position": [
+        0,
+        256
+      ],
+      "id": "5d89fcc0-ca96-4e9a-8934-dc6419711179",
+      "name": "Create a lead",
+      "credentials": {
+        "zohoOAuth2Api": {
+          "id": "KRhe3Y4eb29Tbvlm",
+          "name": "Zoho account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "lead",
+        "Company": "QuicksolveAI",
+        "lastName": "={{ $node[\"Edit Fields\"].json.email }}",
+        "additionalFields": {
+          "customFields": {
+            "customFields": [
+              {
+                "fieldId": "Thread_ID",
+                "value": "={{ $node[\"Edit Fields1\"].json.thread_id }}"
+              },
+              {
+                "fieldId": "Reply_Status",
+                "value": "New"
+              }
+            ]
+          },
+          "Email": "={{ $node[\"Edit Fields\"].json.email }}"
+        }
+      },
+      "type": "n8n-nodes-base.zohoCrm",
+      "typeVersion": 1,
+      "position": [
+        -368,
+        672
+      ],
+      "id": "ce1b4841-73f0-4fe2-915d-77ea430e4cbd",
+      "name": "Create a lead1",
+      "credentials": {
+        "zohoOAuth2Api": {
+          "id": "KRhe3Y4eb29Tbvlm",
+          "name": "Zoho account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "8561c48b-4770-425e-9497-6fc82acee24d",
+              "leftValue": "={{ $json.data[0] }}",
+              "rightValue": "",
+              "operator": {
+                "type": "object",
+                "operation": "exists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -544,
+        560
+      ],
+      "id": "b7fc32d3-7b40-447e-8815-b7c7ea841a9a",
+      "name": "If4"
+    },
+    {
+      "parameters": {
+        "resource": "lead",
+        "operation": "update",
+        "leadId": "={{ $json.data[0].id }}",
+        "updateFields": {
+          "customFields": {
+            "customFields": [
+              {
+                "fieldId": "Reply_Status",
+                "value": "Replied"
+              },
+              {
+                "fieldId": "Last_Reply_Time",
+                "value": "={{ new Date(new Date().getTime() + (5.5 * 60 * 60 * 1000))\n   .toISOString()\n   .split('.')[0]\n   .replace('Z', '+05:30') }}"
+              },
+              {
+                "fieldId": "Thread_ID",
+                "value": "={{ $node[\"Edit Fields1\"].json.thread_id }}"
+              }
+            ]
+          },
+          "Lead_Status": "Contacted"
+        }
+      },
+      "type": "n8n-nodes-base.zohoCrm",
+      "typeVersion": 1,
+      "position": [
+        -368,
+        448
+      ],
+      "id": "7ab5c5cf-ae21-4adb-b55e-a20948c7259b",
+      "name": "Update via Email",
+      "credentials": {
+        "zohoOAuth2Api": {
+          "id": "KRhe3Y4eb29Tbvlm",
+          "name": "Zoho account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "=https://www.zohoapis.in/crm/v2/Leads/search?criteria=(Email:equals:{{ $node[\"Edit Fields\"].json.email }})",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "oAuth2Api",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -384,
+        128
+      ],
+      "id": "913b0b56-d2f4-4e7b-bd77-6d4c218bec10",
+      "name": "HTTP Request( Email check )",
+      "credentials": {
+        "oAuth2Api": {
+          "id": "PNJJJk4tPHBRTfm9",
+          "name": "Unnamed credential"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "=https://www.zohoapis.in/crm/v2/Leads/search?criteria=(Email:equals:{{ $node[\"Edit Fields\"].json.email }})",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "oAuth2Api",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -704,
+        560
+      ],
+      "id": "4da54efa-149c-4ab3-90d1-b49626a47bbe",
+      "name": "HTTP Request 1 ( Email check )",
+      "credentials": {
+        "oAuth2Api": {
+          "id": "PNJJJk4tPHBRTfm9",
+          "name": "Unnamed credential"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Gmail Trigger": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields1": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "If1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If1": {
+      "main": [
+        [
+          {
+            "node": "If2",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "HTTP Request 1 ( Email check )",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If2": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request( Email check )",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If3": {
+      "main": [
+        [
+          {
+            "node": "Update a lead",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Create a lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If4": {
+      "main": [
+        [
+          {
+            "node": "Update via Email",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Create a lead1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request( Email check )": {
+      "main": [
+        [
+          {
+            "node": "If3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request 1 ( Email check )": {
+      "main": [
+        [
+          {
+            "node": "If4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "2231b0da-a786-434a-839b-e116f8a82bcb",
+  "meta": {
+    "instanceId": "b4c7aec71c23cdc802c4dfebcd5b169106ef811e3f5d7ee083aa88bf7f83f60b"
+  },
+  "id": "DO39ud3mWnHCUfDC",
+  "tags": []
+}
